@@ -336,6 +336,8 @@ pub struct Msg {
     pub album: i64,
     /// Reactions people added, most added first.
     pub reactions: Vec<Reaction>,
+    /// Telegram shows who added them (`gr`).
+    pub can_list_reactions: bool,
     /// How many comments a channel post has, `c` lists them; `None` where
     /// it takes none.
     pub comments: Option<i32>,
@@ -1358,6 +1360,7 @@ impl From<Message> for Msg {
             edited: message.edit_date != 0,
             album: message.media_album_id,
             reactions: reactions::from_info(message.interaction_info.as_ref()),
+            can_list_reactions: reactions::listed(message.interaction_info.as_ref()),
             comments: comments(message.is_channel_post, message.interaction_info.as_ref()),
             keyboard: Keyboard::of(message.reply_markup.as_ref()),
             via_bot: message.via_bot_user_id,
@@ -1731,6 +1734,7 @@ impl OpenChat {
     pub fn set_reactions(&mut self, message_id: i64, info: Option<&types::MessageInteractionInfo>) {
         if let Some(msg) = self.messages.get_mut(&message_id) {
             msg.reactions = reactions::from_info(info);
+            msg.can_list_reactions = reactions::listed(info);
             msg.comments = comments(msg.comments.is_some(), info).or(msg.comments);
         }
     }
@@ -3276,6 +3280,7 @@ pub(crate) mod tests {
                     edited: false,
                     album: 0,
                     reactions: Vec::new(),
+                    can_list_reactions: false,
                     comments: None,
                     keyboard: None,
                     via_bot: 0,

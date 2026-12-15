@@ -138,7 +138,12 @@ const SHORTCUTS: &[(&str, &[(&str, &str)])] = &[
                 ),
             ),
             ("O", lang::key("Show the file in the file manager")),
-            ("c", lang::key("Show a channel post's comments (💬 by its time): `j`/`k` move, `i` writes one, `y` copies one, `Esc` closes")),
+            (
+                "c",
+                lang::key(
+                    "Show a channel post's comments (💬 by its time): `j`/`k` move, `i` writes one, `y` copies one, `Esc` closes",
+                ),
+            ),
             (
                 "v",
                 lang::key("Show the text to select part of it and copy that"),
@@ -165,6 +170,12 @@ const SHORTCUTS: &[(&str, &[(&str, &str)])] = &[
                 lang::key("Pinned messages: Enter goes to one, P unpins it"),
             ),
             ("gd", lang::key("Go to the message a reply answers")),
+            (
+                "gr",
+                lang::key(
+                    "List who reacted to the message, a tab per reaction (`Enter` writes to them)",
+                ),
+            ),
             (
                 "gu",
                 lang::key("Go to the first unread message, under the \"Unread messages\" line"),

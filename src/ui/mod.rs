@@ -70,6 +70,7 @@ mod select;
 mod stickers;
 mod topics;
 mod viewer;
+mod who_reacted;
 
 pub fn draw(frame: &mut Frame, app: &mut App) {
     let colors = Colors {
@@ -800,6 +801,13 @@ fn draw_main(frame: &mut Frame, app: &mut App, colors: &Colors) {
     }
     if app.comments.is_some() {
         draw_comments(frame, chat_area, app, colors);
+    }
+    if let Some(list) = &app.who_reacted {
+        let names = messages::Names {
+            users: &app.users,
+            chats: &app.chats,
+        };
+        who_reacted::draw(frame, chat_area, list, &names, colors);
     }
     if let (Some(menu), Some(open)) = (&app.pinned_menu, &app.open) {
         let names = messages::Names {
@@ -4505,6 +4513,7 @@ mod tests {
             edited: false,
             album: 0,
             reactions: Vec::new(),
+            can_list_reactions: false,
             comments: None,
             keyboard: None,
             via_bot: 0,
