@@ -36,8 +36,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # This fork's features branch builds Linux only, for the VPS; upstream's
-        # workflow builds macOS and Windows too.
         include:
           # Ubuntu 24.04, like tdlib-rs's own CI: its TDLib builds need
           # libc++ from there.
@@ -51,6 +49,26 @@ jobs:
             run: true
             tdlib: linux-aarch64
             tdlib_sha256: 1c9ef54dd34ca5a4053e22853aad763eda80b4188e5a2b22beaa1fa715efbc0a
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            run: true
+            tdlib: macos-aarch64
+            tdlib_sha256: 6600d1fbc6ebf7a3df669b9ae84d48265a28f3c7456a2b64cfd0327aceb88620
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            run: false
+            tdlib: macos-x86_64
+            tdlib_sha256: 2e96b32a8b92d86629b1f116f1e40fd2eed9e7373584cfd947304b90a07013a6
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            run: true
+            tdlib: windows-x86_64
+            tdlib_sha256: 20f226518578b040028556bb862668f6802d16d3a5726df3dccb867dca4e9de1
+          - target: aarch64-pc-windows-msvc
+            os: windows-latest
+            run: false
+            tdlib: windows-aarch64
+            tdlib_sha256: ff37a0edc69c738d5b91bafea53a88983f97be4844b107f8b938f8fd4ff57559
     env:
       EXE: ${{ startsWith(matrix.os, 'windows') && '.exe' || '' }}
     steps:
