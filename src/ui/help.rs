@@ -177,6 +177,12 @@ const SHORTCUTS: &[(&str, &[(&str, &str)])] = &[
                 ),
             ),
             (
+                "gs",
+                lang::key(
+                    "Who has seen your message, in a small group, or when they read it, in a chat with one person",
+                ),
+            ),
+            (
                 "gu",
                 lang::key("Go to the first unread message, under the \"Unread messages\" line"),
             ),

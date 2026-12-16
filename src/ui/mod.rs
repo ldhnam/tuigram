@@ -66,6 +66,7 @@ mod info;
 mod messages;
 mod motion;
 mod qr;
+mod seen;
 mod select;
 mod stickers;
 mod topics;
@@ -795,6 +796,13 @@ fn draw_main(frame: &mut Frame, app: &mut App, colors: &Colors) {
             chats: &app.chats,
         };
         info::draw(frame, chat_area, chat_info, &names, colors);
+    }
+    if let Some(seen) = &app.seen {
+        let names = messages::Names {
+            users: &app.users,
+            chats: &app.chats,
+        };
+        seen::draw(frame, chat_area, seen, &names, colors);
     }
     if let Some(text_select) = &mut app.text_select {
         select::draw(frame, chat_area, text_select, colors);
@@ -3300,14 +3308,14 @@ fn draw_status(frame: &mut Frame, app: &App, area: Rect, colors: &Colors) {
         _ if app
             .chat_info
             .as_ref()
-            .is_some_and(|i| !i.members.is_empty()) =>
+            .is_some_and(|i| !i.members.is_empty())
+            || app.seen.as_ref().is_some_and(|s| s.current().is_some()) =>
         {
             (
                 normal,
                 lang::t("  `j/k` move · `Enter` write to them · `g/G` first/last · `Esc` close"),
             )
         }
-        _ if app.chat_info.is_some() => (normal, lang::t("  `Esc` close")),
         _ if app.who_reacted.is_some() => (
             normal,
             lang::t(
@@ -3320,6 +3328,7 @@ fn draw_status(frame: &mut Frame, app: &App, area: Rect, colors: &Colors) {
                 "  `j/k` newer/older · `i` write a comment · `Enter` send one that failed again · `y` copy · `g/G` oldest/newest · `Esc` close",
             ),
         ),
+        _ if app.chat_info.is_some() || app.seen.is_some() => (normal, lang::t("  `Esc` close")),
         _ if app.text_select.as_ref().is_some_and(TextSelect::selecting) => (
             Span::from(lang::t(" VISUAL "))
                 .fg(colors.bg)
