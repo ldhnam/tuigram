@@ -28,7 +28,7 @@ result=$(field conclusion)
 [ "$result" = success ] || { echo "The build ended as: $result"; exit 1; }
 
 artifact=$(gh api "repos/$repo/actions/runs/$run/artifacts" \
-  --jq '[.artifacts[] | select(.name == "tuigram-features" and (.expired | not))][0].id // empty')
+  --jq '[.artifacts[] | select(.name == "tuigram-features" and (.expired | not)).id] | max // empty')
 [ -n "$artifact" ] || {
   echo "This build was installed and deleted already, or is over a day old."
   echo "To build it again: gh run rerun $run -R $repo"
@@ -63,5 +63,11 @@ printf '%s\n' "$link" | ssh "$host" '
   fi
 '
 
-gh api -X DELETE "repos/$repo/actions/artifacts/$artifact" && echo "Deleted the build from GitHub"
+# Older ones too: builds never installed, or built again since.
+gh api "repos/$repo/actions/artifacts?name=tuigram-features&per_page=100" \
+  --jq ".artifacts[].id | select(. <= $artifact)" |
+  while read -r id; do
+    gh api -X DELETE "repos/$repo/actions/artifacts/$id" < /dev/null
+  done
+echo "Deleted the build from GitHub, and any older one"
 echo "To go back: ssh $host 'mv ~/.local/bin/tuigram.bak ~/.local/bin/tuigram'"
