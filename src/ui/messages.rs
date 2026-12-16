@@ -2305,6 +2305,7 @@ mod tests {
             album: 0,
             reactions: Vec::new(),
             comments: None,
+            can_list_reactions: false,
             keyboard: None,
             via_bot: 0,
             game: None,

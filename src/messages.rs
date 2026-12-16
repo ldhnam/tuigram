@@ -339,6 +339,8 @@ pub struct Msg {
     /// How many comments a channel post has, `c` lists them; `None` where
     /// it takes none.
     pub comments: Option<i32>,
+    /// Telegram shows who added them (`gr`).
+    pub can_list_reactions: bool,
     /// A bot's buttons, which Enter lists to press.
     pub keyboard: Option<Keyboard>,
     /// The bot whose inline results it was sent through, else 0: the buttons
@@ -1375,6 +1377,7 @@ impl From<Message> for Msg {
             album: message.media_album_id,
             reactions: reactions::from_info(message.interaction_info.as_ref()),
             comments: comments(message.is_channel_post, message.interaction_info.as_ref()),
+            can_list_reactions: reactions::listed(message.interaction_info.as_ref()),
             keyboard: Keyboard::of(message.reply_markup.as_ref()),
             via_bot: message.via_bot_user_id,
             game: body.game,
@@ -1748,6 +1751,7 @@ impl OpenChat {
         if let Some(msg) = self.messages.get_mut(&message_id) {
             msg.reactions = reactions::from_info(info);
             msg.comments = comments(msg.comments.is_some(), info).or(msg.comments);
+            msg.can_list_reactions = reactions::listed(info);
         }
     }
 
@@ -3387,6 +3391,7 @@ pub(crate) mod tests {
                     album: 0,
                     reactions: Vec::new(),
                     comments: None,
+                    can_list_reactions: false,
                     keyboard: None,
                     via_bot: 0,
                     game: None,
