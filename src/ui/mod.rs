@@ -3308,6 +3308,12 @@ fn draw_status(frame: &mut Frame, app: &App, area: Rect, colors: &Colors) {
             )
         }
         _ if app.chat_info.is_some() => (normal, lang::t("  `Esc` close")),
+        _ if app.who_reacted.is_some() => (
+            normal,
+            lang::t(
+                "  `Tab` next reaction · `j/k` move · `Enter` write to them · `g/G` first/last · `Esc` close",
+            ),
+        ),
         _ if app.comments.is_some() => (
             normal,
             lang::t(

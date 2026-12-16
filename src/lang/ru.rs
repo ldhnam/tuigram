@@ -1548,6 +1548,9 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
             "  `j/k` перемещение · `Enter` написать · `g/G` первый/последний · `Esc` закрыть"
         }
         "  `Esc` close" => "  `Esc` закрыть",
+        "  `Tab` next reaction · `j/k` move · `Enter` write to them · `g/G` first/last · `Esc` close" => {
+            "  `Tab` следующая реакция · `j/k` перемещение · `Enter` написать · `g/G` первый/последний · `Esc` закрыть"
+        }
         "  `j/k` newer/older · `i` write a comment · `Enter` send one that failed again · `y` copy · `g/G` oldest/newest · `Esc` close" => {
             "  `j/k` новее/старее · `i` написать комментарий · `Enter` отправить неотправленный снова · `y` копировать · `g/G` первый/последний · `Esc` закрыть"
         }

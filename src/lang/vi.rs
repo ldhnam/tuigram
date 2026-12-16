@@ -1494,6 +1494,9 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
             "  `j/k` di chuyển · `Enter` nhắn cho họ · `g/G` đầu/cuối · `Esc` đóng"
         }
         "  `Esc` close" => "  `Esc` đóng",
+        "  `Tab` next reaction · `j/k` move · `Enter` write to them · `g/G` first/last · `Esc` close" => {
+            "  `Tab` biểu cảm tiếp theo · `j/k` di chuyển · `Enter` nhắn cho họ · `g/G` đầu/cuối · `Esc` đóng"
+        }
         "  `j/k` newer/older · `i` write a comment · `Enter` send one that failed again · `y` copy · `g/G` oldest/newest · `Esc` close" => {
             "  `j/k` mới hơn/cũ hơn · `i` viết bình luận · `Enter` gửi lại bình luận bị lỗi · `y` sao chép · `g/G` cũ nhất/mới nhất · `Esc` đóng"
         }
