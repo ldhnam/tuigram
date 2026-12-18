@@ -46,7 +46,7 @@ const SHORTCUTS: &[(&str, &[(&str, &str)])] = &[
                 ),
             ),
             ("q", lang::key("Quit (press again to stop waiting)")),
-            ("Ctrl-c", lang::key("Quit, except while writing")),
+            ("Ctrl-c", lang::key("Quit, except while typing")),
             (
                 "",
                 lang::key(
@@ -142,7 +142,13 @@ const SHORTCUTS: &[(&str, &[(&str, &str)])] = &[
             (
                 "c",
                 lang::key(
-                    "Show a channel post's comments (💬 by its time): `j`/`k` move, `i` writes one, `Enter` sends one that failed again, `y` copies one, `Esc` closes",
+                    "A channel post's comments (💬 by its time; l too, h if the list is on the right), beside the chat or in a popup: h/l go between, and the chat's keys work on them (i, r, R, e, d, v, y…); Esc closes",
+                ),
+            ),
+            (
+                "Tab / Ctrl-k / Ctrl-j",
+                lang::key(
+                    "In a post's comments as a popup: go between the post over them, which j/k then scroll, and the comments",
                 ),
             ),
             (
@@ -157,7 +163,9 @@ const SHORTCUTS: &[(&str, &[(&str, &str)])] = &[
             ("e", lang::key("Edit your message")),
             (
                 "R",
-                lang::key("React, or take your reaction back (/ finds an emoji by name)"),
+                lang::key(
+                    "React, or take your reaction back (/ finds an emoji by name; Esc or Ctrl-c stops searching)",
+                ),
             ),
             ("X", lang::key("Take back all your reactions")),
             (
@@ -172,15 +180,15 @@ const SHORTCUTS: &[(&str, &[(&str, &str)])] = &[
             ),
             ("gd", lang::key("Go to the message a reply answers")),
             (
-                "gr",
-                lang::key(
-                    "List who reacted to the message, a tab per reaction (`Enter` writes to them)",
-                ),
-            ),
-            (
                 "gs",
                 lang::key(
                     "Who has seen your message, in a small group, or when they read it, in a chat with one person",
+                ),
+            ),
+            (
+                "gr",
+                lang::key(
+                    "List who reacted to the message, a tab per reaction (Enter writes to them)",
                 ),
             ),
             (
@@ -335,7 +343,10 @@ const SHORTCUTS: &[(&str, &[(&str, &str)])] = &[
                 "Enter",
                 lang::key("Send the sticker (as the reply, if you're replying)"),
             ),
-            ("/", lang::key("Find stickers by emoji or word")),
+            (
+                "/",
+                lang::key("Find stickers by emoji or word; Esc or Ctrl-c stops searching"),
+            ),
             ("Tab / Esc", lang::key("Back to writing")),
         ],
     ),
@@ -455,7 +466,9 @@ const SHORTCUTS: &[(&str, &[(&str, &str)])] = &[
             ("Esc / q", lang::key("Close")),
             (
                 "/",
-                lang::key("Search this popup: type words of a shortcut or a setting"),
+                lang::key(
+                    "Find a shortcut or setting by typing a word, like reply or theme. The arrow keys (or Ctrl-n / Ctrl-p) move, Ctrl-u clears the search, Esc stops searching",
+                ),
             ),
             ("Tab / h / l", lang::key("Switch tabs in this popup")),
             (
@@ -484,7 +497,9 @@ fn key_width() -> usize {
 
 /// The shortcuts as lines, in the language set: a heading per group, then
 /// each key and what it does, wrapped to `width` columns under where the
-/// descriptions start. Only those with the words of `query`, if any.
+/// descriptions start. Only those with the words of `query`, if any, in
+/// their key, what they do and their group's title, as a setting's heading
+/// counts for it.
 fn lines(colors: &Colors, width: usize, query: &str) -> Vec<Line<'static>> {
     let key_width = key_width();
     // Indent, the keys and a gap before each description.
@@ -493,7 +508,8 @@ fn lines(colors: &Colors, width: usize, query: &str) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
     for &(group, keys) in SHORTCUTS {
         let found = |&&(key, what): &&(&'static str, &'static str)| {
-            has_words(&format!("{} {}", key_text(key), lang::t(what)), query)
+            let text = format!("{} {} {}", lang::t(group), key_text(key), lang::t(what));
+            has_words(&text, query)
         };
         let keys: Vec<_> = keys.iter().filter(found).collect();
         if keys.is_empty() {
@@ -554,7 +570,7 @@ pub fn draw(frame: &mut Frame, area: Rect, scroll: &mut usize, query: &str, colo
     // The scrollbar takes the last column.
     let lines = lines(colors, usize::from(area.width).saturating_sub(1), query);
     if lines.is_empty() {
-        let none = lang::t(" No such shortcut: `Tab` looks in the settings");
+        let none = lang::t(" No shortcuts found. Press `Tab` to look in the settings");
         let line = Line::from(super::hint_spans(
             none,
             Style::new().fg(colors.muted),
@@ -573,6 +589,26 @@ pub fn draw(frame: &mut Frame, area: Rect, scroll: &mut usize, query: &str, colo
 mod tests {
     use super::*;
     use crate::lang::Lang;
+
+    #[test]
+    fn shortcuts_name_keys_without_backticks_in_every_language() {
+        // Drawn as they are, unlike the status bar's hints.
+        let keys: Vec<&str> = (SHORTCUTS.iter())
+            .flat_map(|(_, keys)| keys.iter().flat_map(|(key, _)| key.split([' ', '/'])))
+            .filter(|key| !key.is_empty())
+            .collect();
+        for language in Lang::ALL {
+            lang::set(language);
+            for (_, rows) in SHORTCUTS {
+                for (_, what) in *rows {
+                    let shown = lang::t(what);
+                    for quoted in shown.split('`').skip(1).step_by(2) {
+                        assert!(!keys.contains(&quoted), "{language:?}: {shown}");
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn height_counts_every_line_in_every_language() {
@@ -594,6 +630,24 @@ mod tests {
                 .unwrap();
             assert_eq!(width(), widest + 1, "{language:?}");
         }
+    }
+
+    #[test]
+    fn a_search_finds_a_group_by_its_title() {
+        lang::set(Lang::En);
+        let found = |query: &str| -> Vec<String> {
+            let lines = lines(&Colors::default(), usize::MAX, query);
+            let text = |l: &Line| l.spans.iter().map(|s| s.content.as_ref()).collect();
+            lines.iter().map(text).collect()
+        };
+        let has = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
+        let stickers = found("stickers");
+        assert!(has(&stickers, "Back to writing"), "{stickers:#?}");
+        let moves = found("stickers move");
+        assert!(
+            has(&moves, "Move") && !has(&moves, "Back to writing"),
+            "{moves:#?}"
+        );
     }
 
     #[test]

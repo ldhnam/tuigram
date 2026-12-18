@@ -269,6 +269,14 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
             "Telegram показывает, кто видел, только для ваших сообщений"
         }
         "Read: {when}" => "Прочитано: {when}",
+        "Telegram only says who saw a message in small groups, and only for a while" => {
+            "Telegram показывает, кто видел сообщение, только в небольших группах и недолго"
+        }
+        "Read, but Telegram doesn't say when" => "Прочитано, но Telegram не сообщает когда",
+        "Nobody else sees Saved Messages" => "Избранное не видит никто, кроме вас",
+        "A channel counts how many saw a post, not who" => {
+            "Канал считает, сколько людей видели пост, но не показывает кто"
+        }
         "You can't pin messages here" => "Здесь нельзя закреплять сообщения",
         "No pinned messages in this chat" => "В этом чате нет закреплённых сообщений",
         "Downloading to show in the file manager…" => {
@@ -279,9 +287,6 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
             "tuigram не умеет показывать то, что видно только пока открыто"
         }
         "Nothing to open in this message" => "В этом сообщении нечего открыть",
-        "Telegram won't take this comment again: `y` copies it" => {
-            "Telegram не примет этот комментарий снова: `y` копирует его"
-        }
         "Telegram won't take this message again: `d` deletes it" => {
             "Telegram не примет это сообщение снова: `d` удаляет его"
         }
@@ -290,6 +295,9 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         }
         "The edit came while something else was open: e edits again" => {
             "Правка пришла, пока было открыто другое: e правит снова"
+        }
+        "The edit came after you left the messages: e edits again" => {
+            "Правка пришла, когда вы уже ушли из сообщений: e правит снова"
         }
         "You can't edit this message" => "Это сообщение нельзя изменить",
         "Edit and lose some formatting?" => "Изменить и потерять часть форматирования?",
@@ -614,6 +622,11 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         "Not a reply" => "Это не ответ",
         "It answers a message in another chat" => "Это ответ на сообщение из другого чата",
         "The message it answers was deleted" => "Сообщение, на которое это ответ, удалено",
+        "No reactions on this message" => "На это сообщение нет реакций",
+        "Telegram doesn't show who reacted here" => {
+            "Здесь Telegram не показывает, кто отреагировал"
+        }
+        "Telegram doesn't list who sent stars" => "Telegram не показывает, кто отправил звёзды",
         // notify.rs
         // pins.rs
         "Pin for me and {name}" => "Закрепить у обоих ({name})",
@@ -666,14 +679,6 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         }
         "The link isn't valid text" => "В ссылке недопустимый текст",
         // reactions.rs
-        " Reactions " => " Реакции ",
-        " `Tab` reaction · `Enter` write to · `Esc` close " => {
-            " `Tab` реакция · `Enter` написать · `Esc` закрыть "
-        }
-        "No reactions on this message" => "На это сообщение нет реакций",
-        "Telegram doesn't show who reacted here" => {
-            "Здесь Telegram не показывает, кто отреагировал"
-        }
         "You post anonymously here, so you can't react" => {
             "Вы пишете здесь анонимно, поэтому не можете ставить реакции"
         }
@@ -728,10 +733,7 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         "This secret chat has ended" => "Этот секретный чат завершён",
         "off" => "выкл",
         "🔥 once" => "🔥 один раз",
-        // seen.rs, tg.rs
-        "Telegram only says who saw a message in small groups, for about a week" => {
-            "Telegram показывает, кто видел сообщение, только в небольших группах и около недели"
-        }
+        // seen.rs
         "Not read yet" => "Ещё не прочитано",
         "Too old: Telegram forgot when" => "Слишком давно: Telegram уже не помнит, когда",
         "They don't share when they read messages" => "Собеседник скрывает, когда читает сообщения",
@@ -973,7 +975,7 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
             "Ширина панелей: h / l, = как было, сохраняется сразу; Esc или Enter — готово"
         }
         "Quit (press again to stop waiting)" => "Выход (ещё раз — не ждать)",
-        "Quit, except while writing" => "Выход, кроме режима набора текста",
+        "Quit, except while typing" => "Выход, кроме как при вводе текста",
         "Keys work in the Cyrillic layout too: н is y, р is h; typing takes letters as they are" => {
             "Клавиши работают и в русской раскладке: н — это y, р — это h; при наборе текста буквы как есть"
         }
@@ -1024,8 +1026,11 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         "Messages in secret chats have no links" => "У сообщений в секретных чатах нет ссылок",
         "No link to this message: " => "Нет ссылки на это сообщение: ",
         "Copy the text, a link, or the photo or file" => "Скопировать текст, ссылку, фото или файл",
-        "Show a channel post's comments (💬 by its time): `j`/`k` move, `i` writes one, `Enter` sends one that failed again, `y` copies one, `Esc` closes" => {
-            "Показать комментарии к посту канала (💬 у времени): `j`/`k` двигаться, `i` написать, `Enter` отправить неотправленный снова, `y` скопировать, `Esc` закрыть"
+        "A channel post's comments (💬 by its time; l too, h if the list is on the right), beside the chat or in a popup: h/l go between, and the chat's keys work on them (i, r, R, e, d, v, y…); Esc closes" => {
+            "Комментарии к посту канала (💬 у времени; также l, или h, если список справа), рядом с чатом или во всплывающем окне: h/l — переход между ними, клавиши чата работают и в них (i, r, R, e, d, v, y…); Esc закрывает"
+        }
+        "In a post's comments as a popup: go between the post over them, which j/k then scroll, and the comments" => {
+            "В комментариях к посту во всплывающем окне: переход между постом над ними, который затем листают j/k, и комментариями"
         }
         "Show the file in the file manager" => "Показать файл в файловом менеджере",
         "Show the text to select part of it and copy that" => {
@@ -1036,8 +1041,8 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
             "Переслать в другой чат (альбом — целиком)"
         }
         "Edit your message" => "Изменить своё сообщение",
-        "React, or take your reaction back (/ finds an emoji by name)" => {
-            "Реакция или снять свою (/ ищет эмодзи по имени)"
+        "React, or take your reaction back (/ finds an emoji by name; Esc or Ctrl-c stops searching)" => {
+            "Реакция или снять свою (/ ищет эмодзи по имени; Esc или Ctrl-c завершает поиск)"
         }
         "Take back all your reactions" => "Снять все свои реакции",
         "Join the public group or channel you're viewing" => {
@@ -1050,11 +1055,11 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         "Pinned messages: Enter goes to one, P unpins it" => {
             "Закреплённые: Enter — перейти, P — открепить"
         }
-        "List who reacted to the message, a tab per reaction (`Enter` writes to them)" => {
-            "Показать, кто отреагировал на сообщение, по вкладке на реакцию (`Enter` написать им)"
-        }
         "Who has seen your message, in a small group, or when they read it, in a chat with one person" => {
             "Кто видел ваше сообщение в небольшой группе, или когда его прочитали в чате с одним человеком"
+        }
+        "List who reacted to the message, a tab per reaction (Enter writes to them)" => {
+            "Показать, кто отреагировал на сообщение, по вкладке на реакцию (Enter — написать им)"
         }
         "Go to the message a reply answers" => "К сообщению, на которое отвечает этот ответ",
         "Go to the first unread message, under the \"Unread messages\" line" => {
@@ -1139,7 +1144,9 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         "Send the sticker (as the reply, if you're replying)" => {
             "Отправить стикер (ответом, если вы отвечаете)"
         }
-        "Find stickers by emoji or word" => "Найти стикеры по эмодзи или слову",
+        "Find stickers by emoji or word; Esc or Ctrl-c stops searching" => {
+            "Найти стикеры по эмодзи или слову; Esc или Ctrl-c завершает поиск"
+        }
         "Back to writing" => "Назад к набору текста",
         "Photo viewer" => "Просмотр фото",
         "The photo before / after it in the chat" => "Фото до / после в чате",
@@ -1199,8 +1206,8 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         "Tick a setting, or use a sound or a theme (Enter too); saved at once" => {
             "Отметить настройку или применить звук или тему (Enter тоже); сохраняется сразу"
         }
-        "Search this popup: type words of a shortcut or a setting" => {
-            "Искать в этом окне: введите слова из описания клавиши или настройки"
+        "Find a shortcut or setting by typing a word, like reply or theme. The arrow keys (or Ctrl-n / Ctrl-p) move, Ctrl-u clears the search, Esc stops searching" => {
+            "Найти клавишу или настройку: введите слово, например ответить или тема. Стрелки (или Ctrl-n / Ctrl-p) перемещают, Ctrl-u очищает поиск, Esc завершает поиск"
         }
         "Switch tabs in this popup" => "Вкладки этого окна",
         "Go ahead or not, when tuigram asks first" => {
@@ -1220,11 +1227,15 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         " `Esc` close " => " `Esc` закрыть ",
         " Info " => " Информация ",
         "Subscribers" => "Подписчики",
+        "Subscribers ({count})" => "Подписчики ({count})",
         "Members" => "Участники",
+        "Members ({count})" => "Участники ({count})",
         "Nobody to show" => "Некого показать",
         // ui/seen.rs
         "Seen by" => "Просмотрели",
+        "Seen by ({count})" => "Просмотрели ({count})",
         "Played by" => "Воспроизвели",
+        "Played by ({count})" => "Воспроизвели ({count})",
         "Nobody yet" => "Пока никто",
         // ui/info.rs
         "secret chat" => "секретный чат",
@@ -1371,15 +1382,23 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         " `/` search · `Enter` or `Space` change · `Tab` shortcuts · `Esc` close " => {
             " `/` поиск · `Enter` или `Space` изменить · `Tab` клавиши · `Esc` закрыть "
         }
-        " `Tab` settings · `Esc` back " => " `Tab` настройки · `Esc` назад ",
-        " `Enter` change · `Tab` shortcuts · `Esc` back " => {
-            " `Enter` изменить · `Tab` клавиши · `Esc` назад "
+        " `Tab` search the settings · `Esc` stop searching " => {
+            " `Tab` искать в настройках · `Esc` закончить поиск "
         }
-        " No such shortcut: `Tab` looks in the settings" => {
-            " Нет таких клавиш: `Tab` ищет в настройках"
+        " `Tab` search the shortcuts · `Esc` stop searching " => {
+            " `Tab` искать среди клавиш · `Esc` закончить поиск "
         }
-        " No such setting: `Tab` looks in the shortcuts" => {
-            " Нет такой настройки: `Tab` ищет среди клавиш"
+        " `Enter` use · `Tab` search the shortcuts · `Esc` stop searching " => {
+            " `Enter` выбрать · `Tab` искать среди клавиш · `Esc` закончить поиск "
+        }
+        " `Enter` change · `Tab` search the shortcuts · `Esc` stop searching " => {
+            " `Enter` изменить · `Tab` искать среди клавиш · `Esc` закончить поиск "
+        }
+        " No shortcuts found. Press `Tab` to look in the settings" => {
+            " Таких клавиш нет. Нажмите `Tab`, чтобы искать в настройках"
+        }
+        " No settings found. Press `Tab` to look in the shortcuts" => {
+            " Таких настроек нет. Нажмите `Tab`, чтобы искать среди клавиш"
         }
         " Language" => " Язык",
         " Notifications" => " Уведомления",
@@ -1404,6 +1423,9 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         " [medium] " => " [средний] ",
         " [large] " => " [большой] ",
         "Video messages play on Space" => "Видеосообщения воспроизводятся по Space",
+        "A post's comments in a popup, not beside the chat" => {
+            "Комментарии к посту во всплывающем окне, а не рядом с чатом"
+        }
         " Look" => " Вид",
         "Round corners (turn off if they look broken)" => {
             "Круглые углы (выключите, если выглядят сломанными)"
@@ -1483,6 +1505,26 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         "Press `i` to add a caption" => "Нажмите `i`, чтобы добавить подпись",
         "Press `i` to write your reply" => "Нажмите `i`, чтобы написать ответ",
         "Press `i` to write a message" => "Нажмите `i`, чтобы написать сообщение",
+        "  `j/k` newer/older · `i` write a comment · `r` reply · `R` react · `y` copy · `Esc` close · `h` back · `e` edit · `d` delete · `f` forward · `X` unreact · `gr` who reacted · `gs` who saw it · `Enter` open/play media · `a` attach · `p` paste · `gg/G` oldest/newest" => {
+            "  `j/k` новее/старее · `i` написать комментарий · `r` ответить · `R` реакция · `y` скопировать · `Esc` закрыть · `h` назад · `e` изменить · `d` удалить · `f` переслать · `X` снять реакцию · `gr` кто отреагировал · `gs` кто видел · `Enter` открыть/играть · `a` прикрепить · `p` вставить · `gg/G` старейшее/новейшее"
+        }
+        "  `j/k` scroll · `Tab` or `Esc` the comments · `i` write a comment · `gg/G` top/bottom · `Ctrl-d/u` half page" => {
+            "  `j/k` листать · `Tab` или `Esc` к комментариям · `i` написать комментарий · `gg/G` вверх/вниз · `Ctrl-d/u` полстраницы"
+        }
+        ":{name} is for the chat, not its comments" => ":{name} — для чата, а не для комментариев",
+        "Not sent ({why}): it's back where you wrote it" => {
+            "Не отправлено ({why}): текст снова там, где вы его писали"
+        }
+        "That message isn't among these comments" => "Этого сообщения нет среди этих комментариев",
+        "Web apps open from a chat, not its comments" => {
+            "Веб-приложения открываются из чата, а не из комментариев"
+        }
+        "Write a comment… · `Tab` for stickers" => "Напишите комментарий… · `Tab` — стикеры",
+        "sent anonymously, as the group " => "отправится анонимно, от имени группы ",
+        "sent as {name} " => "отправится от имени {name} ",
+        "sent as one of your channels " => "отправится от имени вашего канала ",
+        "Press `i` to write a comment" => "Нажмите `i`, чтобы написать комментарий",
+        "no comments yet" => "комментариев пока нет",
         "File, uncompressed" => "Файл, без сжатия",
         "↩ Reply to " => "↩ Ответ: ",
         "✎ Edit message" => "✎ Изменение сообщения",
@@ -1500,9 +1542,14 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
             "  `Tab` дополнить · `Enter` прикрепить · `Esc` отмена "
         }
         " PROXY " => " ПРОКСИ ",
-        "  `Enter` send it · `Esc` cancel " => "  `Enter` отправить · `Esc` отмена ",
-        " COMMENT " => " КОММЕНТАРИЙ ",
-        "No comments: " => "Нет комментариев: ",
+        "No comments: {why}" => "Нет комментариев: {why}",
+        "Still asking Telegram where the comments are" => {
+            "Telegram ещё не ответил, где комментарии"
+        }
+        "What you wrote in the comments waits for c on their post" => {
+            "Написанное в комментариях вернётся по c на их посте"
+        }
+        "Its post was deleted: Esc closes the comments" => "Пост удалён: Esc закрывает комментарии",
         "Only channel posts that take comments have them" => {
             "Комментарии есть только у постов каналов, где они включены"
         }
@@ -1551,8 +1598,11 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         "● Recording {length} · `V` stop · `Esc` cancel" => {
             "● Запись {length} · `V` стоп · `Esc` отмена"
         }
-        "  type words, like reply or theme · `arrows` move · `Enter` change a setting · `Tab` shortcuts/settings · `Esc` back" => {
-            "  введите слова, например ответить или тема · `стрелки` перемещение · `Enter` изменить настройку · `Tab` клавиши/настройки · `Esc` назад"
+        "  type a word, like reply or theme · `arrows` scroll · `Tab` search the settings · `Esc` stop searching" => {
+            "  введите слово, например ответить или тема · `стрелки` листать · `Tab` искать в настройках · `Esc` закончить поиск"
+        }
+        "  type a word, like reply or theme · `arrows` move · `Tab` search the shortcuts · `Esc` stop searching" => {
+            "  введите слово, например ответить или тема · `стрелки` перемещение · `Tab` искать среди клавиш · `Esc` закончить поиск"
         }
         "  `/` search · `j/k` scroll · `Tab` settings · `Esc` close" => {
             "  `/` поиск · `j/k` листать · `Tab` настройки · `Esc` закрыть"
@@ -1586,12 +1636,6 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
             "  `j/k` перемещение · `Enter` написать · `g/G` первый/последний · `Esc` закрыть"
         }
         "  `Esc` close" => "  `Esc` закрыть",
-        "  `Tab` next reaction · `j/k` move · `Enter` write to them · `g/G` first/last · `Esc` close" => {
-            "  `Tab` следующая реакция · `j/k` перемещение · `Enter` написать · `g/G` первый/последний · `Esc` закрыть"
-        }
-        "  `j/k` newer/older · `i` write a comment · `Enter` send one that failed again · `y` copy · `g/G` oldest/newest · `Esc` close" => {
-            "  `j/k` новее/старее · `i` написать комментарий · `Enter` отправить неотправленный снова · `y` копировать · `g/G` первый/последний · `Esc` закрыть"
-        }
         " VISUAL " => " ВЫДЕЛЕНИЕ ",
         "  `y` copy · `h/j/k/l` `w/b/e` `0/$` `g/G` move the end · `v` or `Esc` stop selecting" => {
             "  `y` скопировать · `h/j/k/l` `w/b/e` `0/$` `g/G` конец выделения · `v` или `Esc` стоп"
@@ -1653,8 +1697,8 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         "  you're not in this chat · `J` join · `j/k` newer/older · `Enter` open/play media · `s` find anyone · `h` back" => {
             "  вы не в этом чате · `J` вступить · `j/k` новее/старее · `Enter` открыть/играть · `s` найти любого · `h` назад"
         }
-        "  `j/k` newer/older · `y` copy · `r` reply · `f` forward · `R` react · `X` unreact · `e` edit · `d` delete · `P` pin · `gp` pinned · `gu/gm/gM` unread/mention · `Enter` open/play media · `i` write · `a` attach · `V` record · `p` paste · `/` search · `s` find anyone · `I` info · `gg/G` oldest/newest · `h` back · `Ctrl-r` resize · `:` commands · `?` help · `q` quit" => {
-            "  `j/k` новее/старее · `y` скопировать · `r` ответить · `f` переслать · `R` реакция · `X` снять реакцию · `e` изменить · `d` удалить · `P` закрепить · `gp` закреплённые · `gu/gm/gM` непрочитанное/упоминание · `Enter` открыть/играть · `i` написать · `a` прикрепить · `V` записать · `p` вставить · `/` поиск · `s` найти любого · `I` инфо · `gg/G` старейшее/новейшее · `h` назад · `Ctrl-r` ширина · `:` команды · `?` помощь · `q` выход"
+        "  `j/k` newer/older · `y` copy · `r` reply · `f` forward · `R` react · `X` unreact · `e` edit · `d` delete · `P` pin · `gp` pinned · `gr` who reacted · `gs` who saw it · `gu/gm/gM` unread/mention · `Enter` open/play media · `i` write · `a` attach · `V` record · `p` paste · `/` search · `s` find anyone · `I` info · `gg/G` oldest/newest · `h` back · `Ctrl-r` resize · `:` commands · `?` help · `q` quit" => {
+            "  `j/k` новее/старее · `y` скопировать · `r` ответить · `f` переслать · `R` реакция · `X` снять реакцию · `e` изменить · `d` удалить · `P` закрепить · `gp` закреплённые · `gr` кто отреагировал · `gs` кто видел · `gu/gm/gM` непрочитанное/упоминание · `Enter` открыть/играть · `i` написать · `a` прикрепить · `V` записать · `p` вставить · `/` поиск · `s` найти любого · `I` инфо · `gg/G` старейшее/новейшее · `h` назад · `Ctrl-r` ширина · `:` команды · `?` помощь · `q` выход"
         }
         "  type an emoji or a word, like cat · `arrows` choose · `Enter` send · `Esc` back" => {
             "  эмодзи или слово, например кот · `стрелки` выбор · `Enter` отправить · `Esc` назад"
@@ -1682,11 +1726,15 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
         }
         "`gm` mention" => "`gm` упоминание",
         "`Enter` send again" => "`Enter` отправить снова",
+        "`Tab` post" => "`Tab` пост",
+        "`l` comments" => "`l` комментарии",
+        "`h` comments" => "`h` комментарии",
         "chat list" => "список чатов",
         "  Closing… (q again to force)" => "  Закрытие… (q ещё раз — не ждать)",
         "  Downloading… opens when done" => "  Скачивание… откроется по готовности",
         "  Downloading… copies when done" => "  Скачивание… скопируется по готовности",
         "  Reading the clipboard…" => "  Чтение буфера обмена…",
+        "  Asking Telegram…" => "  Спрашиваю Telegram…",
         "Looking for" => "Поиск:",
         " (Esc stops)" => " (Esc — стоп)",
         "  Opening the web app… (Esc stops)" => "  Мини-приложение открывается… (Esc — стоп)",
@@ -1715,6 +1763,24 @@ pub(super) fn text(en: &str) -> Option<&'static str> {
             " `h/l` старее/новее · `j/k` крупнее/мельче · `o` открыть в приложении · `Esc` закрыть "
         }
         "Can't show this photo" => "Не удаётся показать это фото",
+        // ui/who_reacted.rs
+        " Reactions " => " Реакции ",
+        " `Tab` reaction · `Enter` write to · `Esc` close " => {
+            " `Tab` реакция · `Enter` написать · `Esc` закрыть "
+        }
+        " `Enter` write to · `Esc` close " => " `Enter` написать · `Esc` закрыть ",
+        "  `j/k` move · `Tab` or `h/l` reaction · `Enter` write to them · `g/G` first/last · `Esc` close" => {
+            "  `j/k` перемещение · `Tab` или `h/l` реакция · `Enter` написать · `g/G` первый/последний · `Esc` закрыть"
+        }
+        " `Tab` reaction · `Esc` close " => " `Tab` реакция · `Esc` закрыть ",
+        "  `Tab` or `h/l` reaction · `Esc` close" => "  `Tab` или `h/l` реакция · `Esc` закрыть",
+        " `j` try again · `Esc` close " => " `j` ещё раз · `Esc` закрыть ",
+        "  `j` try again · `Esc` close" => "  `j` ещё раз · `Esc` закрыть",
+        "Telegram didn't send the rest · j tries again" => {
+            "Telegram не прислал остальных · j — ещё раз"
+        }
+        "reactions|All" => "Все",
+        "Telegram didn't send them · j tries again" => "Telegram их не прислал · j — ещё раз",
         // video.rs
         "decoding broke" => "декодирование прервалось",
         "the frame file can't be written" => "не удаётся записать файл кадра",
@@ -1757,6 +1823,11 @@ pub(super) fn forms(en: &str) -> Option<&'static [&'static str]> {
             "Группа, {n} участник.",
             "Группа, {n} участника.",
             "Группа, {n} участников.",
+        ],
+        "Not sent ({why}): it's back where you wrote it, but for {n} files that are gone" => &[
+            "Не отправлено ({why}): всё снова там, где вы писали, кроме {n} файла, которого больше нет",
+            "Не отправлено ({why}): всё снова там, где вы писали, кроме {n} файлов, которых больше нет",
+            "Не отправлено ({why}): всё снова там, где вы писали, кроме {n} файлов, которых больше нет",
         ],
         // attach.rs
         // buttons.rs
@@ -1835,6 +1906,7 @@ pub(super) fn forms(en: &str) -> Option<&'static [&'static str]> {
             "{n} человека {doing}…",
             "{n} человек {doing}…",
         ],
+        "{n} comments" => &["{n} комментарий", "{n} комментария", "{n} комментариев"],
         "  topics {n} columns" => &[
             "  темы: {n} колонка",
             "  темы: {n} колонки",

@@ -27,28 +27,35 @@ pub(super) fn draw(
 ) {
     let width = WIDTH.min(area.width);
     let rows = u16::try_from(list.rows.len()).unwrap_or(u16::MAX).max(1);
-    // Borders, the tabs and a blank row under them.
+    // Borders, the tabs and a row under them, blank unless a page failed.
     let height = rows.saturating_add(4).min(area.height);
     let popup = center(area, width, height);
-    let keys = lang::t(" `Tab` reaction · `Enter` write to · `Esc` close ");
+    let keys = keys(list)[0];
     let block = popup_block(lang::t(" Reactions "), keys, colors);
     let inner = block.inner(popup);
     frame.render_widget(Cover, popup);
     frame.render_widget(block, popup);
-    let [tabs_area, _, rows_area] = Layout::vertical([
+    let [tabs_area, note_area, rows_area] = Layout::vertical([
         Constraint::Length(1),
         Constraint::Length(1),
         Constraint::Fill(1),
     ])
     .areas(inner);
-    frame.render_widget(tabs(list, colors), tabs_area);
+    frame.render_widget(tabs(list, usize::from(tabs_area.width), colors), tabs_area);
     if list.rows.is_empty() {
-        let text = match list.loading() {
-            true => lang::t("Loading…"),
-            false => lang::t("Nobody to show"),
+        let text = if list.loading() {
+            lang::t("Loading…")
+        } else if list.failed() {
+            lang::t("Telegram didn't send them · j tries again")
+        } else {
+            lang::t("Nobody to show")
         };
         frame.render_widget(Line::from(format!(" {text}")).fg(colors.muted), rows_area);
         return;
+    }
+    if list.failed() {
+        let note = lang::t("Telegram didn't send the rest · j tries again");
+        frame.render_widget(Line::from(format!(" {note}")).fg(colors.error), note_area);
     }
     let row_w = usize::from(rows_area.width).saturating_sub(2);
     let items: Vec<ListItem> = list
@@ -61,7 +68,7 @@ pub(super) fn draw(
                 false => Span::from(" "),
             };
             let mut spans = vec![bar];
-            spans.extend(row(added, names, row_w, colors));
+            spans.extend(row(list, added, names, row_w, colors));
             ListItem::new(Line::from(spans))
         })
         .collect();
@@ -72,34 +79,86 @@ pub(super) fn draw(
     );
 }
 
-/// "All 12  ❤️ 8  👍 4", the one picked in the accent.
-fn tabs(list: &WhoReacted, colors: &Colors) -> Line<'static> {
-    let mut spans = vec![Span::from(" ")];
-    for (i, (kind, count)) in list.tabs.iter().enumerate() {
-        let label = match kind {
-            None => format!("{} {count}", lang::t("All")),
-            Some(kind) => format!("{} {count}", kind.label()),
-        };
-        let span = match i == list.tab {
+/// What the keys do, for the popup's border and then the status bar: moving
+/// and Enter only with someone listed, Tab only with tabs to go to, and `j`
+/// to ask again for a first page TDLib didn't send.
+pub(super) fn keys(list: &WhoReacted) -> [&'static str; 2] {
+    if list.rows.is_empty() && list.failed() {
+        return [
+            lang::t(" `j` try again · `Esc` close "),
+            lang::t("  `j` try again · `Esc` close"),
+        ];
+    }
+    let [border, status] = match (list.rows.is_empty(), list.has_tabs()) {
+        (false, true) => [
+            lang::key(" `Tab` reaction · `Enter` write to · `Esc` close "),
+            lang::key(
+                "  `j/k` move · `Tab` or `h/l` reaction · `Enter` write to them · `g/G` first/last · `Esc` close",
+            ),
+        ],
+        (false, false) => [
+            lang::key(" `Enter` write to · `Esc` close "),
+            lang::key("  `j/k` move · `Enter` write to them · `g/G` first/last · `Esc` close"),
+        ],
+        (true, true) => [
+            lang::key(" `Tab` reaction · `Esc` close "),
+            lang::key("  `Tab` or `h/l` reaction · `Esc` close"),
+        ],
+        (true, false) => [lang::key(" `Esc` close "), lang::key("  `Esc` close")],
+    };
+    [lang::t(border), lang::t(status)]
+}
+
+/// " All 12  ❤️ 8  👍 4 ", the one picked in the accent. When they don't all
+/// fit, they scroll so it does, with `‹` / `›` where more are hidden.
+fn tabs(list: &WhoReacted, width: usize, colors: &Colors) -> Line<'static> {
+    let labels: Vec<String> = list
+        .tabs
+        .iter()
+        .map(|(kind, count)| match kind {
+            None => format!(" {} {count} ", lang::tc("reactions", "All")),
+            Some(kind) => format!(" {} {count} ", list.label(kind)),
+        })
+        .collect();
+    let widths: Vec<usize> = labels.iter().map(|l| l.width()).collect();
+    let (first, last) = super::tabs_in_view(&widths, list.tab, 0, width);
+    let mut spans = Vec::new();
+    if first > 0 {
+        spans.push(Span::from("‹").fg(colors.muted));
+    }
+    for (i, label) in labels.into_iter().enumerate().take(last + 1).skip(first) {
+        spans.push(match i == list.tab {
             true => Span::from(label).fg(colors.accent).bold(),
             false => Span::from(label).fg(colors.muted),
-        };
-        spans.push(span);
-        spans.push(Span::from("  "));
+        });
+    }
+    if last + 1 < list.tabs.len() {
+        spans.push(Span::from("›").fg(colors.muted));
     }
     Line::from(spans)
 }
 
 /// Their reaction, their name with Telegram's verdict, and when, on the
 /// right. You're in your own color, with "(me)" apart, as in the members.
-fn row(added: &Added, names: &Names, width: usize, colors: &Colors) -> Vec<Span<'static>> {
+fn row(
+    list: &WhoReacted,
+    added: &Added,
+    names: &Names,
+    width: usize,
+    colors: &Colors,
+) -> Vec<Span<'static>> {
     let chats = names.chats;
     let me = matches!(added.who, Sender::User(id) if chats.my_id() == Some(id));
     let badge = match added.who {
         Sender::User(id) => chats.user_badge(id),
         Sender::Chat(id) => chats.badge(id),
     };
-    let emoji = format!("{} ", added.kind.label());
+    // Custom emoji are one column, the rest two.
+    let label = list.label(&added.kind);
+    let emoji = format!(
+        "{label}{} ",
+        " ".repeat(2usize.saturating_sub(label.width()))
+    );
     let when = when(added.date);
     let mine = if me { lang::t(" (me)") } else { "" };
     let badge_w = badge.map_or(0, |b| b.mark().width());
@@ -130,6 +189,6 @@ fn when(date: i32) -> String {
     };
     match at.date_naive() == Local::now().date_naive() {
         true => at.format("%H:%M").to_string(),
-        false => lang::day_month(&at.date_naive()),
+        false => super::day_of(date),
     }
 }
