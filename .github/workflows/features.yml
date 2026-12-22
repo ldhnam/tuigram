@@ -1,0 +1,121 @@
+# Only on this fork's features branch: builds it for a Linux x86_64 server on
+# every push, for scripts/install-features.sh to install. Upstream's
+# release.yml is left as it is, so merging it never conflicts.
+#
+# The fork is public, and so are this run's artifacts (to anyone signed in to
+# GitHub) and, to some workflows, its caches. So the API key is used in one
+# step, after the cache was saved; the cache holds only the dependencies; and
+# the artifact, whose binary has the key masked in it, is kept for a day and
+# deleted once it's installed.
+
+name: Features
+
+on:
+  push:
+    branches: [features]
+    paths-ignore: ["**.md", "docs/**", "scripts/**"]
+
+permissions:
+  contents: read
+
+# A newer push makes the build before it useless.
+concurrency:
+  group: features
+  cancel-in-progress: true
+
+env:
+  TARGET: x86_64-unknown-linux-gnu
+  BUILD: cargo build --release --locked --no-default-features --features local-tdlib --target x86_64-unknown-linux-gnu
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        id: rust
+        with:
+          toolchain: stable
+
+      # The package lists are only fetched if the image's are too old.
+      - name: Install libc++
+        run: |
+          install() { sudo apt-get install -y --no-install-recommends libc++-dev libc++abi-dev; }
+          install || { sudo apt-get update && install; }
+
+      # The version and hash are release.yml's, so there's one place to update.
+      - name: Download and check TDLib
+        run: |
+          release=.github/workflows/release.yml
+          env_of() { sed -n "s/^  $1: \"\(.*\)\"$/\1/p" "$release"; }
+          rs=$(env_of TDLIB_RS_VERSION)
+          version=$(env_of TDLIB_VERSION)
+          sha=$(sed -n '/tdlib: linux-x86_64$/{n;s/.*tdlib_sha256: //p;}' "$release")
+          grep -A1 '^name = "tdlib-rs"$' Cargo.lock | grep -qx "version = \"$rs\""
+          curl -fsSL -o verified-tdlib.zip \
+            "https://github.com/FedericoBruzzone/tdlib-rs/releases/download/v$rs/tdlib-$version-linux-x86_64.zip"
+          echo "$sha  verified-tdlib.zip" | sha256sum --check --strict
+          unzip -q verified-tdlib.zip -d verified-tdlib
+          echo "LOCAL_TDLIB_PATH=$PWD/verified-tdlib/tdlib" >> "$GITHUB_ENV"
+
+      - name: Restore the dependencies
+        id: deps
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: features-${{ steps.rust.outputs.cachekey }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', '.github/workflows/features.yml') }}
+
+      # An empty main has Cargo build every dependency and nothing of
+      # tuigram's. No secret is in this job yet.
+      - name: Build the dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          echo 'fn main() {}' > src/main.rs
+          $BUILD
+          cargo clean --release --package tuigram-cli --target "$TARGET"
+          git checkout src/main.rs
+          if find target -name built_in_keys.rs | grep .; then
+            echo "::error::tuigram's own build output would go into the cache"
+            exit 1
+          fi
+
+      - name: Save the dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+      - name: Build
+        env:
+          TUIGRAM_API_ID: ${{ secrets.TUIGRAM_API_ID }}
+          TUIGRAM_API_HASH: ${{ secrets.TUIGRAM_API_HASH }}
+        run: $BUILD
+
+      - name: Check the binary
+        run: |
+          for dir in target/$TARGET/release/build/*/out/tdlib target/$TARGET/release/build/*/*/out/tdlib; do
+            [ ! -d "$dir" ] || { diff -rq verified-tdlib/tdlib "$dir"; checked=yes; }
+          done
+          [ "$checked" = yes ]
+          bin=target/$TARGET/release/tuigram
+          "$bin" --version
+          help=$("$bin" --help)
+          grep -q "comes with tuigram's own API key" <<< "$help"
+          tar czf tuigram.tar.gz -C "target/$TARGET/release" tuigram
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: tuigram-features
+          path: tuigram.tar.gz
+          retention-days: 1
+          if-no-files-found: error
