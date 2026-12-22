@@ -29,6 +29,7 @@ use crate::picker::{ChatPicker, Choice, Purpose};
 use crate::pins::{PinMenu, PinnedMenu};
 use crate::poll::{PollStep, VoteMenu};
 use crate::reactions::{self, ReactMenu};
+use crate::rights::What;
 use crate::search;
 use crate::secret::{self, KeyView, TimerMenu};
 use crate::select::TextSelect;
@@ -306,21 +307,57 @@ pub(crate) fn pill(span: Span<'static>, around: Style, colors: &Colors) -> Vec<S
     vec![end(PILL_ENDS[0]), inner, end(PILL_ENDS[1])]
 }
 
-/// What goes before a chat's or a topic's unread count, as in Telegram: a
-/// ❤ while some of your messages have reactions you haven't seen (`ge`),
-/// an @ while some mention you (`gm`), neither greyed by a mute.
-pub(super) fn unread_marks(reactions: i32, mentions: i32, colors: &Colors) -> Vec<Span<'static>> {
-    let mut marks = Vec::new();
-    for (count, mark) in [(reactions, " ❤ "), (mentions, " @ ")] {
-        if count > 0 {
-            if !marks.is_empty() {
-                marks.push(Span::from(" "));
-            }
-            let mark = Span::from(mark).fg(colors.bg).bg(colors.primary);
-            marks.extend(pill(mark, Style::new(), colors));
+/// Columns a chat's or topic's name keeps at least, before a ❤, or a
+/// topic's "closed", makes way.
+const MIN_NAME: usize = 6;
+/// On a pinned chat or topic with nothing unread.
+const PINNED: &str = "📌";
+
+/// What ends a chat's or a topic's row, as in Telegram: a ❤ while some of
+/// your messages have reactions you haven't seen (`ge`), an @ while some
+/// mention you (`gm`), neither greyed by a mute, then its unread `count`;
+/// with none of them, a pin if it's pinned. The ❤ is left out where they'd
+/// take more than `room` columns.
+fn unread_badges(
+    (reactions, mentions): (i32, i32),
+    count: Vec<Span<'static>>,
+    pinned: bool,
+    room: usize,
+    colors: &Colors,
+) -> Vec<Span<'static>> {
+    let mark = |text| {
+        let mark = Span::from(text).fg(colors.bg).bg(colors.primary);
+        pill(mark, Style::new(), colors)
+    };
+    let mut badges = count;
+    if mentions > 0 {
+        badges = before(mark(" @ "), badges);
+    }
+    if reactions > 0 {
+        // With the mark for its emoji look, as in `reactions::shown`.
+        let with_heart = before(mark(" ❤\u{FE0F} "), badges.clone());
+        if columns(&with_heart) <= room {
+            badges = with_heart;
         }
     }
-    marks
+    if badges.is_empty() && pinned {
+        badges.push(Span::from(PINNED));
+    }
+    badges
+}
+
+/// `first`, then `rest` if there's any, a space between them.
+fn before(mut first: Vec<Span<'static>>, rest: Vec<Span<'static>>) -> Vec<Span<'static>> {
+    if !rest.is_empty() {
+        first.push(Span::from(" "));
+        first.extend(rest);
+    }
+    first
+}
+
+/// How many columns `spans` take.
+fn columns(spans: &[Span]) -> usize {
+    spans.iter().map(|s| s.content.width()).sum()
 }
 
 /// The tabs `first..=last` that fit in `width` columns with tab `current`
@@ -2879,6 +2916,8 @@ fn draw_menu(frame: &mut Frame, area: Rect, menu: &PickMenu, colors: &Colors) {
 struct Writes {
     pane: Pane,
     sends_as: Option<SendsAs>,
+    /// Why nothing can be written, said in place of the text.
+    barred: Option<String>,
 }
 
 /// The box messages are written in, under the messages of `open`. While
@@ -2957,7 +2996,17 @@ fn draw_composer(
     let empty = open.composer.is_empty();
     let caption = !attachments.is_empty();
     let bar = bar.map(|b| matches!(b, ComposerBar::Edit(_)));
-    draw_text(frame, &mut open.composer, text, insert);
+    if insert || writes.barred.is_none() {
+        draw_text(frame, &mut open.composer, text, insert);
+    }
+    if let Some(why) = &writes.barred {
+        let lines: Vec<Line> = textwrap::wrap(why, usize::from(text.width.max(1)))
+            .into_iter()
+            .map(|line| Line::from(line.into_owned()).fg(colors.muted))
+            .collect();
+        frame.render_widget(Paragraph::new(lines), text);
+        return;
+    }
     if !empty {
         return;
     }
@@ -3702,7 +3751,7 @@ fn draw_status(frame: &mut Frame, app: &App, area: Rect, colors: &Colors) {
         Focus::Messages => (
             normal,
             lang::t(
-                "  `j/k` newer/older · `y` copy · `r` reply · `f` forward · `R` react · `X` unreact · `e` edit · `d` delete · `P` pin · `gp` pinned · `gr` who reacted · `gs` who saw it · `gu/gm/gM` unread/mention · `Enter` open/play media · `i` write · `a` attach · `V` record · `p` paste · `/` search · `s` find anyone · `I` info · `gg/G` oldest/newest · `h` back · `Ctrl-r` resize · `:` commands · `?` help · `q` quit",
+                "  `j/k` newer/older · `y` copy · `r` reply · `f` forward · `R` react · `X` unreact · `e` edit · `d` delete · `P` pin · `gp` pinned · `gr` who reacted · `gs` who saw it · `gu/gm/gM/ge/gE` unread/mention/reaction · `Enter` open/play media · `i` write · `a` attach · `V` record · `p` paste · `/` search · `s` find anyone · `I` info · `gg/G` oldest/newest · `h` back · `Ctrl-r` resize · `:` commands · `?` help · `q` quit",
             ),
         ),
         _ if picking && app.stickers.as_ref().is_some_and(|p| p.query.is_some()) => (
@@ -3762,6 +3811,19 @@ fn draw_status(frame: &mut Frame, app: &App, area: Rect, colors: &Colors) {
         Side::Left => hints.to_string(),
         // `l` goes back to a chat list on the right.
         Side::Right => hints.replace(&back, &format!("`l` {}", lang::t("back"))),
+    };
+    // Not the keys that would only say nothing can be sent here.
+    let barred = pane.is_some_and(|o| app.chats.cant_send(o.chat_id, What::ANY).is_some());
+    let hints = match reading && barred && !(editing || attaching || replying) {
+        true => (hints.split(" · "))
+            .filter(|hint| {
+                !["`i`", "`r`", "`a`", "`p`", "`V`"]
+                    .iter()
+                    .any(|k| hint.starts_with(k))
+            })
+            .collect::<Vec<_>>()
+            .join(" · "),
+        false => hints,
     };
     // The comments' popup is their pane: only what's over it hides its hints.
     let popup = app.popup_over_comments() || app.resizing.is_some();
@@ -3923,7 +3985,20 @@ fn draw_pane(
     }
     // Inside the border and the column of padding on each side.
     let width = area.width.saturating_sub(4);
-    let mut rows = text_rows(&open.composer, width).clamp(1, MAX_COMPOSER_ROWS) as u16;
+    // An edit goes on where nothing new can be sent. What was written before
+    // is hidden, not lost; while you're writing, it stays in sight.
+    let empty = open.composer.is_empty() && open.attachments.is_empty();
+    let barred = match open.editing {
+        Some(_) => None,
+        None if empty => app.chats.cant_send(open.chat_id, &[What::Text]),
+        None if !writing => app.chats.cant_send(open.chat_id, What::ANY),
+        None => None,
+    };
+    let text_rows = match &barred {
+        Some(why) => textwrap::wrap(why, usize::from(width.max(1))).len(),
+        None => text_rows(&open.composer, width),
+    };
+    let mut rows = text_rows.clamp(1, MAX_COMPOSER_ROWS) as u16;
     if ComposerBar::of(open).is_some() {
         rows += BAR_ROWS;
     }
@@ -3994,7 +4069,11 @@ fn draw_pane(
         draw_composer(
             frame,
             open,
-            Writes { pane, sends_as },
+            Writes {
+                pane,
+                sends_as,
+                barred,
+            },
             &names,
             composer,
             // While the sticker panel is open, keys go there, not to the text.
@@ -4609,6 +4688,7 @@ mod tests {
                     Writes {
                         pane: Pane::Chat,
                         sends_as: None,
+                        barred: None,
                     },
                     &names,
                     area,
@@ -4653,6 +4733,7 @@ mod tests {
                         Writes {
                             pane: Pane::Chat,
                             sends_as: None,
+                            barred: None,
                         },
                         &names,
                         area,
@@ -4708,6 +4789,7 @@ mod tests {
                     Writes {
                         pane: Pane::Chat,
                         sends_as: None,
+                        barred: None,
                     },
                     &names,
                     area,
@@ -4769,6 +4851,7 @@ mod tests {
                 let writes = Writes {
                     pane: Pane::Chat,
                     sends_as: None,
+                    barred: None,
                 };
                 let (area, mut images) = (f.area(), no_images());
                 draw_composer(
@@ -4845,6 +4928,7 @@ mod tests {
                         Writes {
                             pane: Pane::Chat,
                             sends_as: None,
+                            barred: None,
                         },
                         &names,
                         area,
@@ -4959,6 +5043,7 @@ mod tests {
                         Writes {
                             pane: Pane::Chat,
                             sends_as: None,
+                            barred: None,
                         },
                         &names,
                         area,

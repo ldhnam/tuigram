@@ -115,6 +115,10 @@ fn small_webm(sticker: &types::Sticker) -> bool {
 /// one sent outside a set may not be held to it.
 const MAX_VIDEO_STICKER: i64 = 1 << 20;
 
+/// How far apart TDLib numbers messages Telegram has: one's id and this is
+/// the next's, so what's before that takes in the one itself.
+const SERVER_ID_STEP: i64 = 1 << 20;
+
 impl Preview {
     fn from_photo(photo: &types::Photo) -> Option<Self> {
         Self::sized(photo, PHOTO_MIN_SIDE)
@@ -1540,7 +1544,7 @@ pub enum Fetched {
 
 /// The top of the message view: `offset` lines into the block of `msg_id`.
 /// Stored by message rather than line so it survives older messages loading above.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScrollAnchor {
     pub msg_id: i64,
     pub offset: usize,
@@ -1640,8 +1644,12 @@ pub struct OpenChat {
     /// messages: "Unread messages" shows over the first after it, and `gu`
     /// goes there, until it's left.
     pub unread_line: Option<i64>,
-    /// What `gm` or `gM` asked TDLib for, while the answer is on its way.
+    /// What `gm`, `gM`, `ge` or `gE` asked TDLib for, while the answer is on
+    /// its way and the cursor hasn't been moved since.
     pub mentions_asked: Option<Mentions>,
+    /// It was pressed in the chat list or the topics: the message the cursor
+    /// is on as the chat comes up counts, rather than only those before it.
+    pub mentions_entering: bool,
     /// What the composer started with, the chat's draft, and the message it
     /// answers, or what was last kept as the draft since. Leaving keeps
     /// what's written only if it's something else, so a draft written on
@@ -1685,6 +1693,7 @@ impl OpenChat {
             unread_after: None,
             unread_line: None,
             mentions_asked: None,
+            mentions_entering: false,
             draft: (String::new(), None),
             draft_reply: None,
             composer: crate::app::new_composer(),
@@ -1823,6 +1832,49 @@ impl OpenChat {
     /// The message under the cursor: the selected one, else the newest.
     pub fn cursor_id(&self) -> Option<i64> {
         self.selected.or_else(|| self.newest_id())
+    }
+
+    /// The message a jump still loading takes the cursor to, else the one
+    /// it's on. A chat opening at its first unread message has none yet.
+    pub fn cursor_bound_for(&self) -> Option<i64> {
+        match self.loading {
+            Some(Page::Around(id)) if self.unread_after.is_none() => Some(id),
+            _ => self.cursor_id(),
+        }
+    }
+
+    /// Where `gm` and `ge` look back from, for those before it; 0 for the
+    /// newest of all.
+    pub fn mentions_before(&self) -> i64 {
+        match self.cursor_bubble() {
+            Some((_, newest)) if self.mentions_entering => newest + SERVER_ID_STEP,
+            Some((oldest, _)) => oldest,
+            None => 0,
+        }
+    }
+
+    /// Where `gM` and `gE` look on from, for those after it.
+    pub fn mentions_after(&self) -> Option<i64> {
+        self.cursor_bubble().map(|(_, newest)| newest)
+    }
+
+    /// The oldest and newest message of the bubble the cursor is on, or on
+    /// its way to: a mention or reaction can sit on any photo of an album.
+    fn cursor_bubble(&self) -> Option<(i64, i64)> {
+        let id = self.cursor_bound_for()?;
+        let bubble = self.bubble(id);
+        let edge = |photo: Option<&(i64, &Msg)>| photo.map_or(id, |(id, _)| *id);
+        Some((edge(bubble.first()), edge(bubble.last())))
+    }
+
+    /// The cursor is on the bubble message `id` is in, with no jump to
+    /// another on its way.
+    pub fn cursor_is_at(&self, id: i64) -> bool {
+        let jumping = matches!(self.loading, Some(Page::Around(_)));
+        !jumping
+            && self
+                .cursor_id()
+                .is_some_and(|c| c == id || self.bubble(c).iter().any(|(photo, _)| *photo == id))
     }
 
     /// Why message `id` can't be edited, as far as can be told without
@@ -2383,10 +2435,13 @@ impl OpenChat {
     }
 
     /// Message `id` was viewed, which reads its mention and its reactions,
-    /// before TDLib says so.
+    /// before TDLib says so. The mention of a voice or video message is
+    /// read only by playing it.
     pub fn viewed(&mut self, id: i64) {
-        self.set_mention_read(id);
-        self.set_unread_reactions(id, false);
+        if let Some(msg) = self.messages.get_mut(&id) {
+            msg.mention &= msg.unplayed;
+            msg.unread_reactions = false;
+        }
     }
 
     /// Starts the self-destruct timers TDLib starts when messages are read:
